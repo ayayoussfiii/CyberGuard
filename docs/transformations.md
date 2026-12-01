@@ -36,3 +36,9 @@ colonnes supprimées (liste et raison), lignes du test retirées pour fuite, dis
 
 Remarque : `record_id` est stable tant que les fichiers d'entrée et leur partitionnement ne changent pas.
 Ne pas relancer le pipeline après livraison sans prévenir Meriem et Zineb.
+
+## Doublons et fuite de donnees
+- dropDuplicates() supprime les lignes strictement identiques. PortScan passe de 101 434 a 1 098 lignes en train (jeu complet), car les scans produisent beaucoup de flux quasi identiques. DoS Hulk et DDoS baissent aussi.
+- Les lignes du test deja presentes dans le train (memes variables et meme label, comparees par hash SHA-256) sont retirees du test pour eviter la fuite de donnees. Le nombre est dans prepare_report.json (lignes_test_deja_dans_train_supprimees).
+- Les colonnes vides ou constantes sont decidees sur le train seulement.
+- Consequence : PortScan est rare apres nettoyage. Ses metriques par classe sont fragiles ; utiliser macro-F1, precision et recall par classe.
