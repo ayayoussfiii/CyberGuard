@@ -118,7 +118,6 @@ flowchart LR
 | **Final** | **682 562** | **108 641** |
 
 **Schéma de `processed.parquet`** : `record_id`, `split` (`train`/`test`), `f00`–`f76`, `label`, `is_attack` (**81 colonnes**, 791 203 lignes, selon le `select` de `prepare_data.py`).
-
 | Classe | Train | Test |
 |---|---:|---:|
 | BENIGN | 527 121 | 83 167 |
