@@ -12,15 +12,14 @@ const navigation = [
     items: [
       { number: '01', label: 'Overview', path: '/' },
       { number: '02', label: 'Threat intelligence', path: '/alerts' },
-      { number: '03', label: 'Analytics', path: '/analytics' },
-      { number: '04', label: 'Model performance', path: '/performance' }
+      { number: '03', label: 'Model performance', path: '/performance' }
     ]
   },
   {
     section: 'DOCUMENTATION & SYSTEM',
     items: [
-      { number: '05', label: 'Methodology', path: '/methodology' },
-      { number: '06', label: 'API connection', path: '/api-status' }
+      { number: '04', label: 'Methodology', path: '/methodology' },
+      { number: '05', label: 'API connection', path: '/api-status' }
     ]
   }
 ]

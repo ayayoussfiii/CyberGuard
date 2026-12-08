@@ -1,3 +1,9 @@
+:root {
+  --cg-title: #102F33;
+  --cg-copy: #38565B;
+  --cg-accent: #087F83;
+}
+
 .app-layout {
   display: flex;
   min-height: 100vh;
@@ -29,7 +35,7 @@
 .video-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(248, 247, 242, 0.55);
+  background: rgba(248, 247, 242, 0.72);
   z-index: 1;
   pointer-events: none;
 }
@@ -319,6 +325,97 @@
   font-variant-numeric: tabular-nums;
 }
 
+.threat-top-attacks {
+  min-width: 0;
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(183, 217, 215, 0.2);
+}
+
+.threat-top-attacks h3 {
+  margin: 0;
+  color: #F7FBFA;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.threat-top-attacks-caption {
+  margin: 5px 0 18px;
+  color: #B7CECC;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.threat-top-attack-list {
+  display: grid;
+  gap: 16px;
+}
+
+.threat-top-attack-row {
+  min-width: 0;
+}
+
+.threat-top-attack-labels {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 7px;
+}
+
+.threat-top-attack-labels > strong {
+  overflow: hidden;
+  color: #F7FBFA;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.threat-top-attack-labels > span {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: 9px;
+  color: #C6DAD8;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.threat-top-attack-labels b {
+  min-width: 42px;
+  color: #7DE0DC;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.threat-top-attack-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(183, 217, 215, 0.18);
+}
+
+.threat-top-attack-track span {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4BD2D0, #168E94);
+  transition: width 240ms ease;
+}
+
+.threat-top-attacks-empty {
+  margin: 0;
+  color: #C6DAD8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .cg-view-all {
   flex: 0 0 auto;
   color: #168E94;
@@ -483,6 +580,15 @@
     width: 100%;
     max-width: 360px;
     padding: 0 8px 4px;
+  }
+
+  .threat-top-attack-labels {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .threat-top-attack-labels > strong {
+    white-space: normal;
   }
 }
 
@@ -691,6 +797,7 @@
   gap: 18px;
   margin-top: 22px;
 }
+.ti-chart-grid.ti-single-chart { grid-template-columns: minmax(0, 1fr); }
 
 .ti-panel,
 .ti-filter-panel,
@@ -766,7 +873,7 @@
 }
 
 .ti-table-scroll { width: 100%; overflow-x: auto; }
-.ti-table { min-width: 1120px; }
+.ti-table { min-width: 760px; }
 
 .ti-table .MuiTableCell-head {
   padding: 13px 12px;
@@ -1597,4 +1704,74 @@
   .api-status-endpoints-section .api-status-table-wrap { overflow-x: auto; }
   .api-status-diagnostic-grid { grid-template-columns: minmax(0, 1fr); }
   .api-status-diagnostics { padding: 18px; }
+}
+
+/* Improve header contrast while keeping the background video visible. */
+.cg-dashboard-header,
+.ti-page-header,
+.an-header,
+.mp-header,
+.meth-header,
+.api-status-header {
+  padding: 18px 22px;
+  border: 1px solid rgba(16, 47, 51, 0.1);
+  border-radius: 16px;
+  background: rgba(248, 247, 242, 0.92);
+  box-shadow: 0 6px 20px rgba(16, 47, 51, 0.06);
+}
+
+.cg-dashboard-title,
+.ti-page-header h1,
+.an-header h1,
+.mp-header h1,
+.meth-header h1,
+.api-status-header h1 {
+  color: var(--cg-title);
+  font-weight: 700;
+}
+
+.cg-dashboard-description,
+.cg-panel-header p,
+.ti-page-header p,
+.ti-section-heading p,
+.ti-panel-heading p,
+.an-header p,
+.an-panel-heading p,
+.mp-header p,
+.meth-header p,
+.meth-section-heading > p,
+.api-status-subtitle {
+  color: var(--cg-copy);
+}
+
+.cg-eyebrow,
+.ti-eyebrow,
+.an-eyebrow,
+.mp-eyebrow,
+.meth-eyebrow,
+.api-status-eyebrow {
+  color: var(--cg-accent);
+  font-size: 11px;
+}
+
+.threat-eyebrow {
+  color: #7AD9D4;
+  font-size: 11px;
+}
+
+.cg-dashboard-title {
+  margin: 8px 0 0;
+  font-size: clamp(30px, 3vw, 40px);
+  letter-spacing: -1.2px;
+  line-height: 1.12;
+}
+
+.cg-dashboard-description,
+.ti-page-header p,
+.an-header p,
+.mp-header p,
+.meth-header p,
+.api-status-subtitle {
+  font-size: 14px;
+  line-height: 1.6;
 }

@@ -3,7 +3,6 @@ import {
   Alert as MuiAlert,
   Box,
   Button,
-  Chip,
   Drawer,
   FormControl,
   IconButton,
@@ -32,7 +31,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -42,17 +40,6 @@ import {
 import { DEMO_MODE, getAlerts } from '../services/api'
 
 const PAGE_SIZE = 8
-const SEVERITY_ORDER = { critical: 4, high: 3, medium: 2, low: 1 }
-const SEVERITY_COLORS = {
-  Critical: '#E56E67',
-  High: '#E6A15C',
-  Medium: '#53B8BD',
-  Low: '#73C9A2',
-}
-
-function severityKey(value) {
-  return String(value ?? '').trim().toLowerCase()
-}
 
 function attackType(alert) {
   return alert?.type ?? alert?.attack_type ?? alert?.predicted_label ?? ''
@@ -66,25 +53,10 @@ function confidencePercent(alert) {
   return Math.max(0, Math.min(100, numeric <= 1 ? numeric * 100 : numeric))
 }
 
-function formatDate(value, includeDate = false) {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString('fr-FR', includeDate
-    ? { dateStyle: 'medium', timeStyle: 'short' }
-    : { hour: '2-digit', minute: '2-digit' })
-}
-
 function displayValue(value) {
   if (value === null || value === undefined || value === '') return null
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
-}
-
-function SeverityBadge({ severity }) {
-  const normalized = severityKey(severity)
-  const label = severity || 'Unknown'
-  return <Chip size="small" label={label} className={`ti-severity ti-severity-${normalized || 'unknown'}`} />
 }
 
 function StatCard({ label, value, detail, tone = 'default' }) {
@@ -109,14 +81,8 @@ function ThreatCharts({ alerts }) {
       .sort((a, b) => b.count - a.count)
   }, [alerts])
 
-  const severityData = useMemo(() => ['Critical', 'High', 'Medium', 'Low'].map(name => ({
-    name,
-    count: alerts.filter(alert => severityKey(alert.severity) === name.toLowerCase()).length,
-    fill: SEVERITY_COLORS[name],
-  })), [alerts])
-
   return (
-    <div className="ti-chart-grid">
+    <div className="ti-chart-grid ti-single-chart">
       <Paper className="ti-panel" elevation={0}>
         <div className="ti-panel-heading">
           <div>
@@ -141,29 +107,6 @@ function ThreatCharts({ alerts }) {
         ) : <p className="ti-chart-empty">No threat categories match the current filters.</p>}
       </Paper>
 
-      <Paper className="ti-panel ti-severity-panel" elevation={0}>
-        <div className="ti-panel-heading">
-          <div>
-            <span className="ti-eyebrow">RISK PROFILE / 02</span>
-            <h2>Severity analysis</h2>
-            <p>Distribution by alert severity</p>
-          </div>
-          <span className="ti-panel-index">02</span>
-        </div>
-        <div className="ti-chart ti-severity-chart">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-            <BarChart data={severityData} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 0 }}>
-              <CartesianGrid stroke="#E8EFED" horizontal={false} />
-              <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#819497', fontSize: 11 }} />
-              <YAxis type="category" dataKey="name" width={72} axisLine={false} tickLine={false} tick={{ fill: '#506C70', fontSize: 11 }} />
-              <Tooltip cursor={{ fill: '#F1F7F5' }} contentStyle={{ borderRadius: 10, border: '1px solid #DDE8E6', fontSize: 12 }} />
-              <Bar dataKey="count" name="Alerts" radius={[0, 7, 7, 0]} barSize={16}>
-                {severityData.map(item => <Cell key={item.name} fill={item.fill} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </Paper>
     </div>
   )
 }
@@ -173,13 +116,14 @@ function ThreatDetails({ alert, onClose }) {
   const confidence = confidencePercent(alert)
   const detailFields = [
     ['Alert ID', alert.id ?? alert.alert_id ?? alert.record_id],
+    ['Source prediction', alert.prediction_id],
     ['Attack type', attackType(alert)],
-    ['Timestamp', alert.timestamp ?? alert.created_at, true],
-    ['Source IP', alert.source_ip ?? alert.src_ip],
-    ['Destination IP', alert.destination_ip ?? alert.dst_ip],
-    ['Protocol', alert.protocol],
-    ['Severity', alert.severity],
-    ['ML result', alert.model_result ?? alert.prediction_result ?? alert.predicted_label],
+    ['Actual class', alert.true_label],
+    ['Predicted class', alert.predicted_label],
+    ['Prediction score', confidence === null ? null : `${confidence.toFixed(1)}%`],
+    ['Attack score', alert.attack_score === null || alert.attack_score === undefined
+      ? null
+      : `${(Number(alert.attack_score) * 100).toFixed(1)}%`],
   ].filter(([, value]) => displayValue(value) !== null)
 
   return (
@@ -205,18 +149,17 @@ function ThreatDetails({ alert, onClose }) {
             <strong>{attackType(alert) || 'Threat alert'}</strong>
             <span>{displayValue(alert.id ?? alert.alert_id ?? alert.record_id) ?? 'Alert ID unavailable'}</span>
           </div>
-          {alert.severity && <SeverityBadge severity={alert.severity} />}
         </div>
         <div className="ti-detail-list">
-          {detailFields.map(([label, value, isDate]) => (
+          {detailFields.map(([label, value]) => (
             <div className="ti-detail-row" key={label}>
               <span>{label}</span>
-              <strong>{isDate ? formatDate(value, true) : displayValue(value)}</strong>
+              <strong>{displayValue(value)}</strong>
             </div>
           ))}
           {confidence !== null && (
             <div className="ti-detail-confidence">
-              <div><span>Confidence score</span><strong>{confidence.toFixed(1)}%</strong></div>
+                <div><span>Prediction score</span><strong>{confidence.toFixed(1)}%</strong></div>
               <LinearProgress variant="determinate" value={confidence} />
             </div>
           )}
@@ -235,10 +178,8 @@ function Alerts() {
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
   const [query, setQuery] = useState('')
-  const [severity, setSeverity] = useState('all')
   const [attack, setAttack] = useState('all')
-  const [protocol, setProtocol] = useState('all')
-  const [sortBy, setSortBy] = useState('date-desc')
+  const [sortBy, setSortBy] = useState('score-desc')
   const [page, setPage] = useState(1)
   const [selectedAlert, setSelectedAlert] = useState(null)
 
@@ -261,34 +202,23 @@ function Alerts() {
   }, [refreshKey])
 
   const attackOptions = useMemo(() => [...new Set(alerts.map(attackType).filter(Boolean))].sort(), [alerts])
-  const protocolOptions = useMemo(() => [...new Set(alerts.map(alert => alert.protocol).filter(Boolean))].sort(), [alerts])
 
   const filteredAlerts = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const filtered = alerts.filter(alert => {
-      const searchable = [alert.id, alert.alert_id, alert.record_id, attackType(alert), alert.source_ip, alert.src_ip, alert.destination_ip, alert.dst_ip]
+      const searchable = [alert.id, alert.alert_id, alert.prediction_id, alert.record_id, attackType(alert)]
         .filter(Boolean).join(' ').toLowerCase()
       return (!needle || searchable.includes(needle))
-        && (severity === 'all' || severityKey(alert.severity) === severity)
         && (attack === 'all' || attackType(alert) === attack)
-        && (protocol === 'all' || String(alert.protocol ?? '').toLowerCase() === protocol.toLowerCase())
     })
 
     return filtered.sort((a, b) => {
-      if (sortBy === 'date-asc' || sortBy === 'date-desc') {
-        const diff = new Date(a.timestamp ?? a.created_at ?? 0) - new Date(b.timestamp ?? b.created_at ?? 0)
-        return sortBy === 'date-desc' ? -diff : diff
-      }
-      if (sortBy === 'severity') {
-        return (SEVERITY_ORDER[severityKey(b.severity)] ?? 0) - (SEVERITY_ORDER[severityKey(a.severity)] ?? 0)
-      }
-      return (confidencePercent(b) ?? -1) - (confidencePercent(a) ?? -1)
+      const field = sortBy === 'attack-score' ? 'attack_score' : 'score'
+      return (Number(b[field]) || -1) - (Number(a[field]) || -1)
     })
-  }, [alerts, query, severity, attack, protocol, sortBy])
+  }, [alerts, query, attack, sortBy])
 
   const visibleAlerts = filteredAlerts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const criticalCount = alerts.filter(alert => severityKey(alert.severity) === 'critical').length
-  const highCount = alerts.filter(alert => severityKey(alert.severity) === 'high').length
   const frequentAttack = useMemo(() => {
     const counts = new Map()
     alerts.forEach(alert => {
@@ -297,13 +227,14 @@ function Alerts() {
     })
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '—'
   }, [alerts])
+  const averageAttackScore = alerts.length
+    ? alerts.reduce((sum, alert) => sum + (Number(alert.attack_score) || 0), 0) / alerts.length
+    : null
 
   const resetFilters = () => {
     setQuery('')
-    setSeverity('all')
     setAttack('all')
-    setProtocol('all')
-    setSortBy('date-desc')
+    setSortBy('score-desc')
     setPage(1)
   }
 
@@ -340,7 +271,7 @@ function Alerts() {
       <section className="ti-overview" aria-labelledby="ti-overview-heading">
         <div className="ti-section-heading">
           <div>
-            <span className="ti-eyebrow">LIVE SNAPSHOT / 01</span>
+            <span className="ti-eyebrow">PREDICTION RESULTS / 01</span>
             <h2 id="ti-overview-heading">Threat overview</h2>
           </div>
           <span className="ti-total-caption">{alerts.length.toLocaleString('fr-FR')} alerts loaded</span>
@@ -348,10 +279,14 @@ function Alerts() {
         <div className="ti-stat-grid">
           {loading ? Array.from({ length: 4 }, (_, index) => <Skeleton key={index} variant="rounded" height={132} />) : (
             <>
-              <StatCard label="Total detected threats" value={alerts.length.toLocaleString('fr-FR')} detail="Available alert records" />
-              <StatCard label="Critical threats" value={criticalCount.toLocaleString('fr-FR')} detail="Requires immediate review" tone="critical" />
-              <StatCard label="High severity" value={highCount.toLocaleString('fr-FR')} detail="Elevated risk signals" tone="high" />
+              <StatCard label="Attack prediction rows" value={alerts.length.toLocaleString('fr-FR')} detail="Non-BENIGN rows; record IDs can repeat" />
+              <StatCard label="Attack categories" value={attackOptions.length.toLocaleString('fr-FR')} detail="Distinct predicted classes" />
               <StatCard label="Most frequent attack" value={frequentAttack} detail="Across loaded alerts" tone="featured" />
+              <StatCard
+                label="Average attack score"
+                value={averageAttackScore === null ? '—' : `${(averageAttackScore * 100).toFixed(1)}%`}
+                detail="Mean model attack probability"
+              />
             </>
           )}
         </div>
@@ -375,18 +310,11 @@ function Alerts() {
               className="ti-search"
               size="small"
               label="Search alerts"
-              placeholder="IP address, attack type or alert ID"
+              placeholder="Prediction ID, record ID or attack type"
               value={query}
               onChange={event => { setQuery(event.target.value); setPage(1) }}
-              InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded fontSize="small" /></InputAdornment> }}
+              slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRounded fontSize="small" /></InputAdornment> } }}
             />
-            <FormControl size="small" className="ti-filter-select">
-              <InputLabel id="ti-severity-label">Severity</InputLabel>
-              <Select labelId="ti-severity-label" value={severity} label="Severity" onChange={event => { setSeverity(event.target.value); setPage(1) }}>
-                <MenuItem value="all">All severities</MenuItem>
-                {['Critical', 'High', 'Medium', 'Low'].map(value => <MenuItem key={value} value={value.toLowerCase()}>{value}</MenuItem>)}
-              </Select>
-            </FormControl>
             <FormControl size="small" className="ti-filter-select">
               <InputLabel id="ti-attack-label">Attack type</InputLabel>
               <Select labelId="ti-attack-label" value={attack} label="Attack type" onChange={event => { setAttack(event.target.value); setPage(1) }}>
@@ -394,22 +322,11 @@ function Alerts() {
                 {attackOptions.map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}
               </Select>
             </FormControl>
-            {protocolOptions.length > 0 && (
-              <FormControl size="small" className="ti-filter-select">
-                <InputLabel id="ti-protocol-label">Protocol</InputLabel>
-                <Select labelId="ti-protocol-label" value={protocol} label="Protocol" onChange={event => { setProtocol(event.target.value); setPage(1) }}>
-                  <MenuItem value="all">All protocols</MenuItem>
-                  {protocolOptions.map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}
-                </Select>
-              </FormControl>
-            )}
             <FormControl size="small" className="ti-sort-select">
               <InputLabel id="ti-sort-label">Sort by</InputLabel>
               <Select labelId="ti-sort-label" value={sortBy} label="Sort by" onChange={event => { setSortBy(event.target.value); setPage(1) }}>
-                <MenuItem value="date-desc">Newest first</MenuItem>
-                <MenuItem value="date-asc">Oldest first</MenuItem>
-                <MenuItem value="severity">Severity</MenuItem>
-                <MenuItem value="confidence">Confidence</MenuItem>
+                <MenuItem value="score-desc">Prediction score</MenuItem>
+                <MenuItem value="attack-score">Attack score</MenuItem>
               </Select>
             </FormControl>
             <Button className="ti-reset-button" startIcon={<FilterAltOffRounded />} onClick={resetFilters}>
@@ -433,13 +350,11 @@ function Alerts() {
                 <TableHead>
                   <TableRow>
                     <TableCell>Alert ID</TableCell>
-                    <TableCell>Timestamp</TableCell>
                     <TableCell>Attack type</TableCell>
-                    <TableCell>Source IP</TableCell>
-                    <TableCell>Destination IP</TableCell>
-                    <TableCell>Protocol</TableCell>
-                    <TableCell>Severity</TableCell>
-                    <TableCell>Confidence</TableCell>
+                    <TableCell>Prediction ID</TableCell>
+                    <TableCell>Actual class</TableCell>
+                    <TableCell>Prediction score</TableCell>
+                    <TableCell>Attack score</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -461,12 +376,9 @@ function Alerts() {
                         aria-label={`View ${attackType(alert) || 'alert'} details`}
                       >
                         <TableCell className="ti-mono ti-id-cell">{alert.id ?? alert.alert_id ?? alert.record_id ?? '—'}</TableCell>
-                        <TableCell className="ti-time-cell">{formatDate(alert.timestamp ?? alert.created_at)}</TableCell>
                         <TableCell className="ti-attack-cell">{attackType(alert) || '—'}</TableCell>
-                        <TableCell className="ti-mono">{alert.source_ip ?? alert.src_ip ?? '—'}</TableCell>
-                        <TableCell className="ti-mono">{alert.destination_ip ?? alert.dst_ip ?? '—'}</TableCell>
-                        <TableCell>{alert.protocol ?? '—'}</TableCell>
-                        <TableCell><SeverityBadge severity={alert.severity} /></TableCell>
+                        <TableCell className="ti-mono">{alert.prediction_id ?? '—'}</TableCell>
+                        <TableCell>{alert.true_label ?? '—'}</TableCell>
                         <TableCell>
                           {confidence === null ? <span className="ti-missing-value">—</span> : (
                             <div className="ti-confidence-cell">
@@ -474,6 +386,11 @@ function Alerts() {
                               <LinearProgress variant="determinate" value={confidence} />
                             </div>
                           )}
+                        </TableCell>
+                        <TableCell>
+                          {Number.isFinite(Number(alert.attack_score))
+                            ? `${(Number(alert.attack_score) * 100).toFixed(1)}%`
+                            : '—'}
                         </TableCell>
                       </TableRow>
                     )

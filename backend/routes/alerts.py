@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, jsonify, request
 from pymongo.errors import PyMongoError
 
-from db import alerts_collection
+from db import active_import_filter, get_active_prediction_import_id, alerts_collection
 
 alerts_bp = Blueprint("alerts", __name__, url_prefix="/api")
 FILTER_FIELDS = frozenset({
@@ -50,16 +50,21 @@ def get_alerts():
             filters[field] = value
 
     try:
-        total = alerts_collection.count_documents(filters)
+        query = {
+            **active_import_filter(get_active_prediction_import_id()),
+            **filters,
+        }
+        total = alerts_collection.count_documents(query)
         pages = (total + limit - 1) // limit
         alerts = []
         if page <= pages:
-            cursor = (alerts_collection.find(filters)
-                      .sort("created_at", -1)
+            cursor = (alerts_collection.find(query)
+                      .sort("alert_id", 1)
                       .skip((page - 1) * limit)
                       .limit(limit))
             for alert in cursor:
-                alert["id"] = str(alert.pop("_id"))
+                mongo_id = str(alert.pop("_id"))
+                alert["id"] = alert.get("alert_id") or mongo_id
                 alerts.append(alert)
     except PyMongoError:
         current_app.logger.exception("Failed to retrieve alerts")

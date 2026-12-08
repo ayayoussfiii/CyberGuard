@@ -15,26 +15,20 @@ const pages = {
     subtitle: 'Explore detected threats and suspicious activity.',
     category: 'SECURITY / DETECTION'
   },
-  '/analytics': {
-    number: '03',
-    title: 'Threat analytics',
-    subtitle: 'Discover patterns hidden within network traffic.',
-    category: 'DATA / ANALYTICS'
-  },
   '/performance': {
-    number: '04',
+    number: '03',
     title: 'Model performance',
     subtitle: 'Understand the reliability behind every prediction.',
     category: 'MACHINE LEARNING / EVALUATION'
   },
   '/methodology': {
-    number: '05',
+    number: '04',
     title: 'Methodology',
     subtitle: 'Explore the architecture and analytical workflow.',
     category: 'RESEARCH / METHODOLOGY'
   },
   '/api-status': {
-    number: '06',
+    number: '05',
     title: 'API connection',
     subtitle: 'Monitor the connection between our services.',
     category: 'SYSTEM / INFRASTRUCTURE'

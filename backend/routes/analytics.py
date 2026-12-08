@@ -4,7 +4,12 @@ from re import escape
 from flask import Blueprint, current_app, jsonify, request
 from pymongo.errors import PyMongoError
 
-from db import alerts_collection, predictions_collection
+from db import (
+    active_import_filter,
+    alerts_collection,
+    get_active_prediction_import_id,
+    predictions_collection,
+)
 
 analytics_bp = Blueprint("analytics", __name__, url_prefix="/api")
 PERIOD_DAYS = {"24h": 1, "7d": 7, "30d": 30, "90d": 90}
@@ -37,8 +42,9 @@ def _base_filter(period, attack_type, now):
     return filters
 
 
-def _attack_options(collection, label_field):
+def _attack_options(collection, label_field, scope):
     pipeline = [
+        {"$match": scope},
         {"$addFields": {
             "_analytics_name": {
                 "$convert": {
@@ -146,8 +152,32 @@ def get_analytics():
         attack_type = "all"
 
     now = datetime.now(timezone.utc)
-    prediction_filter = _base_filter(period, attack_type, now)
-    alert_filter = _base_filter(period, attack_type, now)
+    try:
+        import_id = get_active_prediction_import_id()
+        scope = active_import_filter(import_id)
+        temporal_data_available = bool(import_id) and predictions_collection.count_documents(
+            {
+                **scope,
+                "created_at": {"$type": "date"},
+            },
+            limit=1,
+        ) > 0
+    except PyMongoError:
+        current_app.logger.exception("Failed to determine analytics data scope")
+        return jsonify({
+            "status": "error",
+            "message": "Unable to retrieve analytics",
+        }), 500
+    prediction_filter = dict(scope)
+    alert_filter = dict(scope)
+    attack_filter = _attack_filter(attack_type)
+    if attack_filter:
+        prediction_filter.update(attack_filter)
+        alert_filter.update(attack_filter)
+    if period in PERIOD_DAYS and temporal_data_available:
+        date_filter = _base_filter(period, "all", now)
+        prediction_filter.update(date_filter)
+        alert_filter.update(date_filter)
     normal_expression = {"$in": ["$_analytics_label", ["BENIGN", "NORMAL"]]}
     has_attack_expression = {"$and": [
         {"$ne": ["$_analytics_attack", None]},
@@ -238,8 +268,10 @@ def get_analytics():
         if not protocol_distribution:
             protocol_distribution = alerts["protocols"]
 
-        prediction_options = _attack_options(predictions_collection, "predicted_label")
-        alert_options = _attack_options(alerts_collection, "predicted_label")
+        prediction_options = _attack_options(
+            predictions_collection, "predicted_label", scope
+        )
+        alert_options = _attack_options(alerts_collection, "predicted_label", scope)
         options = sorted(set(prediction_options + alert_options), key=str.casefold)
     except PyMongoError:
         current_app.logger.exception("Failed to aggregate analytics")
@@ -262,5 +294,10 @@ def get_analytics():
         "protocol_distribution": protocol_distribution,
         "top_sources": alerts["sources"],
         "options": {"attack_types": options},
+        "temporal_data_available": temporal_data_available,
+        "warnings": [] if temporal_data_available else [
+            "Les artefacts ML ne contiennent pas de dates d'événement; "
+            "les filtres temporels et les séries d'activité ne sont pas disponibles."
+        ],
     }
     return jsonify({"status": "success", "data": data}), 200

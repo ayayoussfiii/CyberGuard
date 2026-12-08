@@ -1,19 +1,8 @@
 import { Link } from 'react-router-dom'
 
-function severityClass(severity) {
-  const normalized = String(severity ?? 'unknown').toLowerCase()
-  if (['critical', 'high', 'medium', 'low', 'info'].includes(normalized)) {
-    return `cg-severity-${normalized}`
-  }
-  return 'cg-severity-unknown'
-}
-
-function formatTime(timestamp) {
-  if (!timestamp) return '—'
-  const date = new Date(timestamp)
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+function formatScore(value) {
+  const score = Number(value)
+  return Number.isFinite(score) ? `${(score * 100).toFixed(1)}%` : '—'
 }
 
 export default function RecentThreats({ alerts = [] }) {
@@ -24,8 +13,8 @@ export default function RecentThreats({ alerts = [] }) {
       <div className="cg-panel-header">
         <div>
           <span className="cg-eyebrow">SECURITY MONITORING / 03</span>
-          <h2 id="recent-threats-title">Recent Threats</h2>
-          <p>Dernières alertes enregistrées</p>
+          <h2 id="recent-threats-title">Detected Threats</h2>
+          <p>Alertes issues des lignes de prédiction ML</p>
         </div>
         <Link className="cg-view-all" to="/alerts">View all</Link>
       </div>
@@ -35,25 +24,20 @@ export default function RecentThreats({ alerts = [] }) {
           <thead>
             <tr>
               <th scope="col">Threat</th>
-              <th scope="col">Source IP</th>
-              <th scope="col">Severity</th>
-              <th scope="col">Time</th>
+              <th scope="col">Prediction ID</th>
+              <th scope="col">Attack score</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan="4" className="cg-empty-state">Aucune alerte disponible.</td></tr>
-            ) : rows.map((alert, index) => {
-              const severity = String(alert?.severity ?? 'Unknown')
-              return (
+              <tr><td colSpan="3" className="cg-empty-state">Aucune alerte disponible.</td></tr>
+            ) : rows.map((alert, index) => (
                 <tr key={alert?.id ?? `${alert?.type ?? 'alert'}-${index}`}>
                   <td className="cg-threat-name">{alert?.type ?? '—'}</td>
-                  <td>{alert?.source_ip ?? '—'}</td>
-                  <td><span className={`cg-severity ${severityClass(severity)}`}>{severity}</span></td>
-                  <td>{formatTime(alert?.timestamp)}</td>
+                  <td>{alert?.prediction_id ?? '—'}</td>
+                  <td>{formatScore(alert?.attack_score)}</td>
                 </tr>
-              )
-            })}
+              ))}
           </tbody>
         </table>
       </div>

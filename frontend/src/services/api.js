@@ -23,9 +23,8 @@ export const API_ENDPOINTS = [
 const HEALTH_TIMEOUT_MS = 4500
 const ENDPOINT_TIMEOUT_MS = 4500
 
-// true : données de démonstration ; false : données réelles Flask.
-// Keep demo data enabled by default; opt into live API data with VITE_DEMO_MODE=false.
-export const DEMO_MODE = String(import.meta.env.VITE_DEMO_MODE ?? 'true').trim().toLowerCase() !== 'false'
+// Demo data is available only when explicitly enabled in the Vite environment.
+export const DEMO_MODE = String(import.meta.env.VITE_DEMO_MODE ?? 'false').trim().toLowerCase() === 'true'
 
 async function apiRequest(endpoint) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`)
@@ -66,13 +65,13 @@ async function fetchAllPages(endpoint, filters = {}) {
 function normalizeAlert(alert) {
   return {
     ...alert,
-    id: alert.id ?? alert.alert_id ?? alert.record_id,
+    id: alert.id ?? alert.alert_id,
     type: alert.attack_type ?? alert.type ?? alert.predicted_label,
     source_ip: alert.source_ip ?? alert.src_ip ?? alert.source ?? null,
     destination_ip: alert.destination_ip ?? alert.dst_ip ?? alert.destination ?? null,
     timestamp: alert.timestamp ?? alert.created_at,
     protocol: alert.protocol ?? alert.protocol_type ?? alert.transport_protocol,
-    confidence: alert.confidence ?? alert.confidence_score,
+    confidence: alert.confidence ?? alert.confidence_score ?? alert.score,
     model_result: alert.model_result ?? alert.prediction_result,
   }
 }
@@ -211,6 +210,8 @@ export const getAnalytics = async (filters = {}) => {
     attack_distribution: Array.isArray(result.attack_distribution) ? result.attack_distribution : [],
     protocol_distribution: Array.isArray(result.protocol_distribution) ? result.protocol_distribution : [],
     top_sources: Array.isArray(result.top_sources) ? result.top_sources : [],
+    temporal_data_available: result.temporal_data_available === true,
+    warnings: Array.isArray(result.warnings) ? result.warnings : [],
     options: {
       attack_types: Array.isArray(result.options?.attack_types) ? result.options.attack_types : [],
     },
@@ -229,9 +230,64 @@ export const getSummary = async () => {
 
 export const getMetrics = async () => {
   if (DEMO_MODE) return normalizeModelPerformance(mockMetrics)
-  const result = responseData(await apiRequest('/metrics?limit=1'))
-  const latest = Array.isArray(result) ? result[0] : result
-  return normalizeModelPerformance(latest ?? {})
+  const result = responseData(await apiRequest('/metrics?limit=10'))
+  const documents = Array.isArray(result) ? result : []
+  const modelMetrics = documents.find(item => item.document_type === 'model_metrics')
+  const matrixDocument = documents.find(item => item.document_type === 'confusion_matrix')
+  if (!modelMetrics) throw new Error('No active model metrics are available.')
+
+  const multiclass = modelMetrics.multiclass ?? {}
+  const binary = modelMetrics.binary ?? {}
+  const dataset = modelMetrics.dataset ?? {}
+  const perClass = multiclass.per_class ?? {}
+  const matrixLabels = matrixDocument?.predicted_labels
+  const matrixValues = matrixDocument?.matrix?.map(row => row.counts)
+
+  return normalizeModelPerformance({
+    model: {
+      name: modelMetrics.project,
+      algorithm: modelMetrics.model?.type,
+      configuration: [
+        modelMetrics.model?.n_estimators
+          ? `${modelMetrics.model.n_estimators} arbres`
+          : null,
+        modelMetrics.model?.class_weight
+          ? `class_weight=${modelMetrics.model.class_weight}`
+          : null,
+      ].filter(Boolean).join(' · ') || null,
+      training_duration_seconds: modelMetrics.model?.fit_seconds,
+    },
+    evaluation: {
+      dataset: [dataset.name, dataset.fold].filter(Boolean).join(' — ') || null,
+      evaluated_at: modelMetrics.created_at,
+      sample_count: dataset.test_rows,
+      method: dataset.test_file
+        ? `Jeu de test prédéfini (${String(dataset.test_file).split(/[\\/]/).pop()}); aucun nouveau split`
+        : null,
+      import_id: modelMetrics.prediction_import_id,
+    },
+    metrics: {
+      accuracy: multiclass.accuracy,
+      precision: binary.precision,
+      recall: binary.recall,
+      f1_score: multiclass.macro_f1,
+      average: 'Macro (multiclass)',
+    },
+    confusion_matrix: Array.isArray(matrixLabels) && Array.isArray(matrixValues)
+      ? { labels: matrixLabels, values: matrixValues }
+      : null,
+    per_class_metrics: Object.entries(perClass).map(([class_name, values]) => ({
+      class_name,
+      precision: values.precision,
+      recall: values.recall,
+      f1_score: values.f1,
+      support: values.support_test,
+    })),
+    binary_metrics: {
+      f1_score: binary.f1,
+      positive_class: binary.positive_class,
+    },
+  })
 }
 
 function normalizeMetric(value) {
@@ -298,6 +354,8 @@ export function normalizeModelPerformance(raw = {}) {
     algorithm: modelSource.algorithm ?? modelSource.model_algorithm ?? null,
     version: modelSource.version ?? modelSource.model_version ?? null,
     trained_at: modelSource.trained_at ?? null,
+    configuration: modelSource.configuration ?? null,
+    training_duration_seconds: finiteOrNull(modelSource.training_duration_seconds),
   }
   const evaluation = {
     dataset: evaluationSource.dataset ?? evaluationSource.evaluation_dataset ?? evaluationSource.test_dataset ?? null,
@@ -305,6 +363,7 @@ export function normalizeModelPerformance(raw = {}) {
     sample_count: finiteOrNull(evaluationSource.sample_count ?? evaluationSource.evaluation_samples ?? evaluationSource.test_size),
     method: evaluationSource.method ?? evaluationSource.evaluation_method ?? null,
     id: evaluationSource.id ?? evaluationSource.evaluation_id ?? evaluationSource.run_id ?? null,
+    import_id: evaluationSource.import_id ?? null,
   }
 
   return {
@@ -313,6 +372,10 @@ export function normalizeModelPerformance(raw = {}) {
     metrics,
     confusion_matrix,
     per_class_metrics,
+    binary_metrics: {
+      f1_score: normalizeMetric(raw.binary_metrics?.f1_score),
+      positive_class: raw.binary_metrics?.positive_class ?? null,
+    },
     // Compatibility aliases used by Overview while it is migrated to the contract.
     accuracy: metrics.accuracy,
     precision: metrics.precision,
@@ -321,24 +384,28 @@ export function normalizeModelPerformance(raw = {}) {
   }
 }
 
-export const getDistribution = async () => {
-  if (DEMO_MODE) return mockDistribution
-  const result = responseData(await apiRequest('/distribution'))
-  const attackTypes = result?.by_attack_type
-  const predictedLabels = result?.by_predicted_label
-  const hasAttackTypes = Array.isArray(attackTypes)
-    && attackTypes.some(item => item?.value != null && Number(item.count ?? item.value_count ?? item.value) > 0)
-  const rows = Array.isArray(result)
-    ? result
-    : hasAttackTypes
-      ? attackTypes
-      : Array.isArray(predictedLabels)
-        ? predictedLabels
-        : []
-  return rows
-    .filter(item => item && item.value != null)
-    .map(item => ({ name: String(item.name ?? item.value), value: Number(item.count ?? item.value_count ?? item.value) }))
+function normalizeDistributionRows(rows) {
+  return (Array.isArray(rows) ? rows : [])
+    .filter(item => item && (item.name ?? item.value) != null)
+    .map(item => ({
+      name: String(item.name ?? item.value),
+      value: Number(item.count ?? item.value_count ?? item.value),
+    }))
     .filter(item => Number.isFinite(item.value) && item.value > 0)
+}
+
+export const getDistribution = async () => {
+  const result = responseData(await apiRequest('/distribution'))
+  const predictedLabels = Array.isArray(result?.by_predicted_label)
+    ? result.by_predicted_label
+    : Array.isArray(result)
+      ? result
+      : []
+
+  return {
+    byPredictedLabel: normalizeDistributionRows(predictedLabels),
+    byAttackType: normalizeDistributionRows(result?.by_attack_type),
+  }
 }
 
 export const getAlerts = async (filters = {}) => {

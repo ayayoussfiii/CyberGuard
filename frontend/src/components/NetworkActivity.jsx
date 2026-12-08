@@ -23,7 +23,9 @@ export default function NetworkActivity({ data = [] }) {
       </div>
 
       {chartData.length === 0 ? (
-        <p className="cg-empty-state">Aucune activité disponible.</p>
+        <p className="cg-empty-state">
+          Les artefacts de prédiction ne fournissent pas de dates d’événement; l’évolution temporelle est indisponible.
+        </p>
       ) : (
         <div className="cg-chart">
           <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>

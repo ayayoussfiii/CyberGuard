@@ -151,7 +151,9 @@ function Analytics() {
 
       {error && <Alert severity="error" className="an-alert">{error}</Alert>}
       {!error && analytics?.warnings?.length > 0 && (
-        <Alert severity="warning" className="an-alert">Some analytics data sources are unavailable; the panels below show the data that loaded.</Alert>
+        <Alert severity="warning" className="an-alert">
+          {analytics.warnings.join(' ')}
+        </Alert>
       )}
 
       <section className="an-filter-bar" aria-label="Analytics filters">
@@ -197,8 +199,8 @@ function Analytics() {
         <div className="an-stat-grid">
           {loading ? Array.from({ length: 3 }, (_, index) => <Skeleton key={index} variant="rounded" height={128} />) : (
             <>
-              <AnalyticsStat label="Total network events" value={formatCount(summary.total_events)} detail="Events in the selected scope" />
-              <AnalyticsStat label="Attack rate" value={formatPercent(summary.attack_rate)} detail="Malicious events / total events" accent />
+              <AnalyticsStat label="Total prediction rows" value={formatCount(summary.total_events)} detail={analytics.temporal_data_available ? 'Rows in the selected scope' : 'All available rows; event dates are absent'} />
+              <AnalyticsStat label="Attack rate" value={formatPercent(summary.attack_rate)} detail="Predicted attacks / all predictions" accent />
               <AnalyticsStat label="Most frequent attack" value={summary.top_attack ?? '—'} detail="Leading attack category" />
             </>
           )}

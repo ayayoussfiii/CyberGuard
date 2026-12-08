@@ -29,21 +29,21 @@ import {
 import { DEMO_MODE, getMetrics } from '../services/api'
 
 const METRIC_INFO = {
-  accuracy: 'Share of evaluation samples classified correctly.',
-  precision: 'Share of predicted positives that were correct.',
-  recall: 'Share of actual positives detected by the model.',
-  f1_score: 'Harmonic mean of precision and recall.',
+  accuracy: 'Multiclass accuracy reported by the model evaluation.',
+  precision: 'Binary precision for the attack-positive class.',
+  recall: 'Binary recall for the attack-positive class.',
+  f1_score: 'Macro-F1 across the evaluated multiclass labels.',
 }
 
 function displayText(value) {
-  return value === null || value === undefined || value === '' ? 'Not available' : String(value)
+  return value === null || value === undefined || value === '' ? 'Non renseigné dans les métadonnées' : String(value)
 }
 
 function displayDate(value) {
-  if (!value) return 'Not available'
+  if (!value) return 'Date non renseignée'
   const date = new Date(value)
   return Number.isNaN(date.getTime())
-    ? 'Not available'
+    ? 'Date non renseignée'
     : date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
@@ -56,7 +56,13 @@ function asFraction(value) {
 
 function formatScore(value) {
   const fraction = asFraction(value)
-  return fraction === null ? 'Not available' : `${(fraction * 100).toFixed(1)}%`
+  return fraction === null ? 'Non renseigné' : `${(fraction * 100).toFixed(1)}%`
+}
+
+function formatDuration(value) {
+  if (value === null || value === undefined || value === '') return null
+  const seconds = Number(value)
+  return Number.isFinite(seconds) ? `${seconds.toLocaleString('fr-FR')} s` : null
 }
 
 function MetricCard({ label, value, description }) {
@@ -67,7 +73,7 @@ function MetricCard({ label, value, description }) {
         <span className="mp-metric-label">{label}</span>
         <strong className="mp-metric-value">{formatScore(value)}</strong>
         {fraction === null ? (
-          <span className="mp-progress-na">Score unavailable</span>
+          <span className="mp-progress-na">Score non renseigné</span>
         ) : (
           <LinearProgress
             className="mp-metric-progress"
@@ -226,7 +232,7 @@ function PerClassPerformance({ rows }) {
             {rows.map(row => (
               <TableRow key={row.class_name}>
                 <TableCell>{row.class_name}</TableCell>
-                <TableCell align="right">{row.support === null || row.support === undefined ? 'Not available' : Number(row.support).toLocaleString('en-US')}</TableCell>
+                <TableCell align="right">{row.support === null || row.support === undefined ? 'Non renseigné' : Number(row.support).toLocaleString('en-US')}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -280,7 +286,7 @@ function ModelPerformance() {
     <Box className="mp-page">
       <header className="mp-header">
         <div>
-          <span className="mp-eyebrow">04 / MACHINE LEARNING INTELLIGENCE</span>
+          <span className="mp-eyebrow">03 / MACHINE LEARNING INTELLIGENCE</span>
           <h1>Model Performance</h1>
           <p>Evaluate model accuracy, detection reliability and classification performance.</p>
         </div>
@@ -310,10 +316,10 @@ function ModelPerformance() {
         <div className="mp-metrics-grid">
           {loading ? Array.from({ length: 4 }, (_, index) => <Skeleton key={index} variant="rounded" height={150} />) : (
             <>
-              <MetricCard label="Accuracy" value={metrics.accuracy} description={METRIC_INFO.accuracy} />
-              <MetricCard label="Precision" value={metrics.precision} description={METRIC_INFO.precision} />
-              <MetricCard label="Recall" value={metrics.recall} description={METRIC_INFO.recall} />
-              <MetricCard label="F1-score" value={metrics.f1_score} description={METRIC_INFO.f1_score} />
+              <MetricCard label="Multiclass accuracy" value={metrics.accuracy} description={METRIC_INFO.accuracy} />
+              <MetricCard label="Binary precision" value={metrics.precision} description={METRIC_INFO.precision} />
+              <MetricCard label="Binary recall" value={metrics.recall} description={METRIC_INFO.recall} />
+              <MetricCard label="Macro-F1" value={metrics.f1_score} description={METRIC_INFO.f1_score} />
             </>
           )}
         </div>
@@ -329,10 +335,10 @@ function ModelPerformance() {
             <div className="mp-info-grid-fields">
               <InfoField label="Model name" value={model.name} />
               <InfoField label="Algorithm" value={model.algorithm} />
-              <InfoField label="Version" value={model.version} />
-              <InfoField label="Training date" value={model.trained_at} date />
+              <InfoField label="Configuration" value={model.configuration} />
+              <InfoField label="Training duration" value={formatDuration(model.training_duration_seconds)} />
               <InfoField label="Evaluation dataset" value={evaluation.dataset} />
-              <InfoField label="Evaluation samples" value={evaluation.sample_count === null ? null : Number(evaluation.sample_count).toLocaleString('en-US')} />
+              <InfoField label="Evaluation rows" value={evaluation.sample_count === null ? null : Number(evaluation.sample_count).toLocaleString('en-US')} />
             </div>
           )}
         </section>
@@ -344,11 +350,14 @@ function ModelPerformance() {
           </div>
           {loading ? <Skeleton variant="rounded" height={190} /> : (
             <div className="mp-info-grid-fields mp-evaluation-fields">
-              <InfoField label="Evaluation samples" value={evaluation.sample_count === null ? null : Number(evaluation.sample_count).toLocaleString('en-US')} />
+              <InfoField label="Evaluation rows" value={evaluation.sample_count === null ? null : Number(evaluation.sample_count).toLocaleString('en-US')} />
               <InfoField label="Number of classes" value={classCount} />
               <InfoField label="Evaluation method" value={evaluation.method} />
-              <InfoField label="Evaluation ID" value={evaluation.id} />
-              <InfoField label="Evaluation date" value={evaluation.evaluated_at} date />
+              <InfoField label="Prediction import ID" value={evaluation.import_id} />
+              <InfoField label="Metrics generated" value={evaluation.evaluated_at} date />
+              <InfoField label="Binary attack F1" value={performance?.binary_metrics?.f1_score === null || performance?.binary_metrics?.f1_score === undefined
+                ? null
+                : `${(performance.binary_metrics.f1_score * 100).toFixed(1)}%`} />
             </div>
           )}
         </section>

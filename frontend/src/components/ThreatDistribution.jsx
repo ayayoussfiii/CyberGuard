@@ -7,12 +7,13 @@ import {
   ResponsiveContainer,
 } from 'recharts'
 
-import { getDistribution, DEMO_MODE } from '../services/api'
+import { getDistribution } from '../services/api'
 
 const COLORS = ['#4BD2D0', '#147C85', '#2E9FA6', '#85C9C8', '#B7D9D7']
 
 export default function ThreatDistribution() {
   const [data, setData] = useState([])
+  const [attackData, setAttackData] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [selected, setSelected] = useState(null)
@@ -23,11 +24,8 @@ export default function ThreatDistribution() {
     getDistribution()
       .then(result => {
         if (!active) return
-        const validData = Array.isArray(result)
-          ? result.filter(item => item && item.name != null && Number.isFinite(Number(item.value)))
-            .map(item => ({ ...item, value: Number(item.value) }))
-          : []
-        setData(validData)
+        setData(Array.isArray(result?.byPredictedLabel) ? result.byPredictedLabel : [])
+        setAttackData(Array.isArray(result?.byAttackType) ? result.byAttackType : [])
       })
       .catch(() => {
         if (active) setError('Impossible de charger les données.')
@@ -42,6 +40,12 @@ export default function ThreatDistribution() {
   }, [])
 
   const total = data.reduce((sum, item) => sum + item.value, 0)
+  const attacks = attackData
+    .filter(item => !['BENIGN', 'NORMAL'].includes(item.name.trim().toUpperCase()))
+    .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name))
+  const attackTotal = attacks.reduce((sum, item) => sum + item.value, 0)
+  const topAttacks = attacks.slice(0, 5)
+  const largestAttackCount = topAttacks[0]?.value ?? 0
 
   return (
     <section className="threat-card" aria-labelledby="threat-distribution-title">
@@ -49,9 +53,7 @@ export default function ThreatDistribution() {
         <div>
           <span className="threat-eyebrow">02 / THREAT INTELLIGENCE</span>
           <h2 id="threat-distribution-title">Threat Distribution</h2>
-          <p>Répartition des événements analysés</p>
         </div>
-        {DEMO_MODE && <span className="demo-label">DEMO DATA</span>}
       </div>
 
       {loading ? (
@@ -120,6 +122,45 @@ export default function ThreatDistribution() {
               )
             })}
           </div>
+        </div>
+      )}
+
+      {!loading && !error && data.length > 0 && (
+        <div className="threat-top-attacks">
+          <h3 id="top-detected-attacks-title">Top 5 Detected Attacks</h3>
+          <p className="threat-top-attacks-caption">
+            Share of all {attackTotal.toLocaleString('fr-FR')} predicted attacks
+          </p>
+          {topAttacks.length === 0 ? (
+            <p className="threat-top-attacks-empty">No attack predictions available.</p>
+          ) : (
+            <div className="threat-top-attack-list" role="list" aria-labelledby="top-detected-attacks-title">
+              {topAttacks.map(item => {
+                const percent = attackTotal ? ((item.value / attackTotal) * 100).toFixed(1) : '0.0'
+                const barWidth = largestAttackCount ? (item.value / largestAttackCount) * 100 : 0
+
+                return (
+                  <div
+                    className="threat-top-attack-row"
+                    key={item.name}
+                    role="listitem"
+                    aria-label={`${item.name}: ${item.value.toLocaleString('fr-FR')} detections, ${percent}% of attacks`}
+                  >
+                    <div className="threat-top-attack-labels">
+                      <strong title={item.name}>{item.name}</strong>
+                      <span>
+                        {item.value.toLocaleString('fr-FR')} detections
+                        <b>{percent}%</b>
+                      </span>
+                    </div>
+                    <div className="threat-top-attack-track" aria-hidden="true">
+                      <span style={{ width: `${barWidth}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
     </section>

@@ -5,7 +5,6 @@ import Sidebar from './components/Sidebar.jsx'
 
 import Overview from './pages/Overview.jsx'
 import Alerts from './pages/Alerts.jsx'
-import Analytics from './pages/Analytics.jsx'
 import ModelPerformance from './pages/ModelPerformance.jsx'
 import Methodology from './pages/Methodology.jsx'
 import ApiStatus from './pages/ApiStatus.jsx'
@@ -42,7 +41,6 @@ function App() {
         <Routes>
           <Route path="/" element={<Overview />} />
           <Route path="/alerts" element={<Alerts />} />
-          <Route path="/analytics" element={<Analytics />} />
           <Route path="/performance" element={<ModelPerformance />} />
           <Route path="/methodology" element={<Methodology />} />
           <Route path="/api-status" element={<ApiStatus />} />

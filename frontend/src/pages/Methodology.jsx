@@ -114,7 +114,7 @@ function Methodology() {
     <Box className="meth-page">
       <header className="meth-header">
         <div>
-          <span className="meth-eyebrow">05 / SYSTEM ARCHITECTURE</span>
+          <span className="meth-eyebrow">04 / SYSTEM ARCHITECTURE</span>
           <h1>Methodology</h1>
           <p>Explore the architecture, data processing pipeline and detection workflow behind CyberGuard.</p>
         </div>

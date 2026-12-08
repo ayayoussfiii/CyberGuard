@@ -15,7 +15,7 @@ Sorties (hors Git) : `data/processed_train.parquet`, `data/processed_test.parque
    sur le **train uniquement**, puis appliquée au test (mêmes colonnes dans les deux fichiers).
 6. **Lignes avec valeurs manquantes** : supprimées.
 7. **Anti-fuite** : les lignes du test identiques à une ligne du train sont retirées du test.
-8. **Colonnes ajoutées** : `record_id` (`train_...` / `test_...`) et `is_attack` (0 = BENIGN, 1 = attaque).
+8. **Colonnes ajoutées** : `record_id` (SHA-256 du JSON canonique de la ligne nettoyée, préfixé par `train_`, `test_` ou `row_`) et `is_attack` (0 = BENIGN, 1 = attaque). L'ID est calculé avant la suppression des colonnes afin de conserver l'identité des lignes qui diffèrent sur une variable ensuite retirée.
 
 ## Ce qui n'est PAS fait ici (volontairement)
 
@@ -34,5 +34,4 @@ colonnes supprimées (liste et raison), lignes du test retirées pour fuite, dis
 | `processed_train.parquet` | lignes de train nettoyées, `record_id`, variables, `label`, `is_attack` |
 | `processed_test.parquet` | idem pour le test, mêmes colonnes |
 
-Remarque : `record_id` est stable tant que les fichiers d'entrée et leur partitionnement ne changent pas.
-Ne pas relancer le pipeline après livraison sans prévenir Meriem et Zineb.
+Remarque : `record_id` reste stable si les valeurs nettoyées, les noms/types de colonnes et le split restent identiques; le partitionnement Spark n'entre pas dans son calcul. Le pipeline s'arrête explicitement si deux lignes distinctes produisent le même ID. Les Parquet d'origine ne sont pas remplacés automatiquement.

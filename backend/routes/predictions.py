@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, jsonify, request
 from pymongo.errors import PyMongoError
 
-from db import predictions_collection
+from db import active_import_filter, get_active_prediction_import_id, predictions_collection
 
 predictions_bp = Blueprint("predictions", __name__, url_prefix="/api")
 FILTER_FIELDS = frozenset({
@@ -49,13 +49,15 @@ def get_predictions():
             filters[field] = value
 
     try:
-        total = predictions_collection.count_documents(filters)
+        scope = active_import_filter(get_active_prediction_import_id())
+        query = {**scope, **filters}
+        total = predictions_collection.count_documents(query)
         pages = (total + limit - 1) // limit
         predictions = []
 
         if page <= pages:
-            cursor = (predictions_collection.find(filters)
-                      .sort("created_at", -1)
+            cursor = (predictions_collection.find(query)
+                      .sort("prediction_id", 1)
                       .skip((page - 1) * limit)
                       .limit(limit))
             for prediction in cursor:

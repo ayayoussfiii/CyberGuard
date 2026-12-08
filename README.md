@@ -108,8 +108,10 @@ flowchart LR
 2. Suppression des lignes contenant des valeurs invalides (infinis, `?`, mal formées).
 3. Dédoublonnage du train et du test.
 4. Retrait du test de toute ligne déjà présente dans le train.
-5. Génération d'un `record_id` stable (hash du contenu) et de `is_attack`.
+5. Génération d'un `record_id` déterministe à partir des valeurs nettoyées de la ligne, puis de `is_attack`.
 6. Export en Parquet.
+
+L'ancienne version appliquait `F.lpad(..., 9, "0")` à `monotonically_increasing_id()`, ce qui tronquait les valeurs longues et répétait des identifiants. Le producteur actuel construit un ID préfixé par split à partir du SHA-256 du JSON canonique des champs nettoyés, avant la suppression des colonnes. Il vérifie l'unicité avant l'écriture. Les Parquet d'origine ne sont pas écrasés par ce changement.
 
 | | Train | Test |
 |---|---:|---:|
@@ -118,6 +120,11 @@ flowchart LR
 | **Final** | **682 562** | **108 641** |
 
 **Schéma de `processed.parquet`** : `record_id`, `split` (`train`/`test`), `f00`–`f76`, `label`, `is_attack` (**81 colonnes**, 791 203 lignes, selon le `select` de `prepare_data.py`).
+
+**État vérifié des fichiers présents** : les Parquet d'origine contiennent 260 789 lignes train avec 5 106 IDs distincts (1 033 groupes répétés) et 55 911 lignes test avec 1 185 IDs distincts (264 groupes répétés). Les nouveaux Parquet de staging ont respectivement 260 789 et 55 911 IDs uniques; les 71 autres colonnes, l'ordre des lignes et les distributions de labels sont inchangés. Le nouvel entraînement produit 55 911 prédictions avec des `record_id` uniques; les labels et scores sont identiques aux anciens résultats, tout comme les métriques numériques et la matrice. Les fichiers d'origine restent intacts; voir `staging/rekeyed_parquet_20261202_1340/` et `backups/before_rekey_20261202_1308/`.
+
+`src/detection/train.py` recopie `test["record_id"]` tel quel. Les prédictions de staging conservent donc la correspondance avec le Parquet test reclé. La génération complète depuis les CSV bruts n'a pas été relancée : ces sources ne sont pas présentes dans le workspace.
+
 | Classe | Train | Test |
 |---|---:|---:|
 | BENIGN | 527 121 | 83 167 |
@@ -223,9 +230,25 @@ Le fichier produit est `data\processed.parquet`.
 
 ### 4. Entraînement du modèle (à intégrer)
 
-Le fichier `src/detection/train.py` est actuellement vide. Il ne produit donc aucun artefact. Ne pas lancer cette étape avant d’avoir reçu le dataset, le pipeline de preprocessing et le script réel de l’équipe.
+`src/detection/train.py` entraîne un RandomForest à partir de `data/processed_train.parquet` et `data/processed_test.parquet`. Après préparation des Parquet et validation du pipeline, produire directement les fichiers attendus par l'import avec :
 
-### 5. Lancer MongoDB, l'API puis le frontend
+```bat
+python src\detection\train.py --output-dir data\ml_results
+```
+
+Le script d'import attend `predictions.csv`, `metrics.json` et `confusion_matrix.csv` dans `data\ml_results`. Il vérifie leurs tailles et totaux avant toute écriture.
+
+### 5. Import des résultats ML
+
+Avec MongoDB démarré, la configuration `.env` vérifiée et aucun ancien import encore actif, exécuter une seule instance à la fois :
+
+```bat
+python backend\scripts\import_results.py
+```
+
+L'import est relançable sans duplication pour les mêmes fichiers. Il laisse les anciens documents en place, sélectionne l'import actif via `prediction_import_id` et utilise des index uniques partiels qui ignorent les documents historiques sans identifiant technique. Les alertes sont générées pour chaque ligne dont `predicted_label != "BENIGN"` et référencent son `prediction_id`. Aucune date, IP, adresse de destination, protocole ni gravité n'est inventé.
+
+### 6. Lancer MongoDB, l'API puis le frontend
 
 ```bat
 :: Terminal 1 : API Flask
@@ -238,21 +261,23 @@ npm install
 npm run dev
 ```
 
-`frontend\.env.example` conserve le mode DEMO. Pour afficher les réponses réelles de l'API, régler `VITE_API_BASE_URL=http://127.0.0.1:5000/api` et `VITE_DEMO_MODE=false`, puis redémarrer Vite. Les routes `/api/alerts` et `/api/predictions` possèdent une pagination serveur (`page`, `limit`). Analytics utilise `/api/analytics` et ne télécharge pas la collection complète.
+`frontend\.env.example` utilise l'API réelle par défaut (`VITE_DEMO_MODE=false`). Le mode DEMO reste disponible uniquement en le demandant explicitement (`VITE_DEMO_MODE=true`). Les routes `/api/alerts` et `/api/predictions` ont une pagination serveur (`page`, `limit`). Analytics utilise `/api/analytics` et ne télécharge pas la collection complète. Les artefacts actuels ne contiennent pas de dates d'événement : les graphiques temporels et filtres de période restent indisponibles, ce que l'API et l'interface signalent.
 
 ---
 
 ## Modèle de données MongoDB
 
-Base : `cyberguard`. Les noms de champs ci-dessous décrivent le contrat envisagé; aucune validation ni création d'index n'est effectuée par le code actuel. Choisir les index après examen des données et des requêtes réelles.
+Base : `cyberguard`.
 
 | Collection | Champs |
 |---|---|
-| `predictions` | `record_id`, `true_label`, `predicted_label`, `attack_type`, `score` (facultatif), `created_at` |
-| `metrics` | `run_id`, `model_name`, `accuracy`, `precision`, `recall`, `f1`, `macro_f1`, `confusion_matrix`, `test_size`, `created_at` |
-| `alerts` | `record_id`, `severity` (règle documentée), `attack_type`, `predicted_label`, `score`, `status`, `created_at` |
+| `predictions` | `prediction_id`, `prediction_import_id`, `record_id`, `true_label`, `predicted_label`, `attack_type`, `score`, `attack_score`, `is_attack` |
+| `metrics` | Deux documents : `document_type=model_metrics` (contenu de `metrics.json`) et `document_type=confusion_matrix` (classes et effectifs), associés par `prediction_import_id` |
+| `alerts` | `alert_id`, `prediction_id`, `prediction_import_id`, `record_id`, classe prédite/réelle et scores ML |
 
-`backend/scripts/import_results.py` est vide : aucun import, aucune règle d'idempotence et aucun index ne sont actuellement implémentés. Ne pas lancer ce fichier en attendant l'intégration réelle et la validation du schéma.
+`prediction_id` est déterministe par position de ligne dans l'artefact, tandis que `prediction_import_id` est l'empreinte SHA-256 du CSV. `record_id` est conservé sans contrainte d'unicité. Les index uniques sur `prediction_id` et `alert_id` sont partiels (`$type: "string"`) afin que les documents historiques sans ces champs restent valides. Une contrainte unique existante sur `record_id` n'est jamais supprimée automatiquement : l'import s'arrête et demande une résolution explicite.
+
+Les CSV sont les sources de vérité. Les documents déjà présents mais sans `prediction_import_id` sont conservés et exclus des réponses API de l'import actif; aucun nettoyage automatique n'est exécuté.
 
 ---
 
@@ -268,7 +293,7 @@ Base : `cyberguard`. Les noms de champs ci-dessous décrivent le contrat envisag
 | GET | `/api/predictions` | Prédictions avec filtres exacts et pagination |
 | GET | `/api/distribution` | Agrégations par classe / type d'attaque |
 
-`/api/analytics` accepte `period` (`24h`, `7d`, `30d`, `90d`, `all`) et `attack_type` (`all` par défaut). Il calcule les agrégations dans MongoDB à partir des champs connus `created_at`, `predicted_label`, `attack_type`, `protocol` et, dans les alertes, les adresses source. Les dates doivent être enregistrées en BSON Date UTC pour les filtres temporels. `probe=1` est réservé au contrôle léger de disponibilité et ne lance pas l’agrégation. `/api/metrics` accepte `limit` (100 par défaut, de 1 à 500). `/api/alerts` et `/api/predictions` acceptent `page` (1 par défaut), `limit` (100 par défaut, de 1 à 500) et des filtres par égalité exacte. Les listes sont triées par `created_at` décroissant. Les paramètres invalides ou inconnus renvoient HTTP 400; les erreurs MongoDB renvoient HTTP 500.
+`/api/analytics` accepte `period` (`24h`, `7d`, `30d`, `90d`, `all`) et `attack_type` (`all` par défaut). Quand les données contiennent des dates BSON UTC, les filtres temporels s'appliquent; sinon l'API renvoie les agrégats disponibles, `temporal_data_available=false` et un avertissement, sans fabriquer de séries temporelles. `probe=1` réserve un contrôle léger. `/api/metrics` accepte `limit` (100 par défaut, de 1 à 500). `/api/alerts` et `/api/predictions` acceptent `page` (1 par défaut), `limit` (100 par défaut, de 1 à 500) et des filtres par égalité exacte. Les listes sont triées par leur identifiant technique stable. Les paramètres invalides/inconnus renvoient HTTP 400; les erreurs MongoDB renvoient HTTP 500.
 
 Tous les endpoints renvoient du JSON et gèrent l'indisponibilité de MongoDB.
 

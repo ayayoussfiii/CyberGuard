@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, jsonify, request
 from pymongo.errors import PyMongoError
 
-from db import metrics_collection
+from db import active_import_filter, get_active_prediction_import_id, metrics_collection
 
 metrics_bp = Blueprint("metrics", __name__, url_prefix="/api")
 
@@ -30,7 +30,13 @@ def get_metrics():
 
     try:
         metrics = []
-        cursor = metrics_collection.find().sort("created_at", -1).limit(limit)
+        cursor = (
+            metrics_collection.find(
+                active_import_filter(get_active_prediction_import_id())
+            )
+            .sort("document_type", 1)
+            .limit(limit)
+        )
         for metric in cursor:
             metric["id"] = str(metric.pop("_id"))
             metrics.append(metric)

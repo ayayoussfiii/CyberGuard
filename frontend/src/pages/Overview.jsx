@@ -81,10 +81,13 @@ function Overview() {
     <Box className="cg-dashboard">
       <Box className="cg-dashboard-header">
         <Box>
-          <Typography sx={{ fontSize: 11, letterSpacing: 2, color: '#087E8B' }}>
+          <Typography className="cg-eyebrow" sx={{ letterSpacing: 2 }}>
             01 / NETWORK INTELLIGENCE
           </Typography>
-          <Typography sx={{ mt: 1, color: '#68838A' }}>
+          <Typography component="h1" className="cg-dashboard-title">
+            Overview
+          </Typography>
+          <Typography className="cg-dashboard-description" sx={{ mt: 1 }}>
             Explore the signals behind network activity.
           </Typography>
         </Box>
@@ -110,35 +113,35 @@ function Overview() {
         <div className="cg-dashboard-right">
           <div className="cg-stat-grid">
             <Paper className="cg-stat-card cg-stat-featured" sx={{ ...panelStyle, backgroundColor: '#102F35', color: '#FFFFFF' }}>
-              <Typography className="cg-stat-label" sx={{ color: '#8FC9C8' }}>NETWORK OBSERVATION</Typography>
-              <Typography sx={{ mt: 1, fontSize: 12, color: '#B4D1CF' }}>Total analyzed network events</Typography>
+              <Typography className="cg-stat-label" sx={{ color: '#8FC9C8' }}>ML PREDICTION ROWS</Typography>
+              <Typography sx={{ mt: 1, fontSize: 12, color: '#B4D1CF' }}>Rows in the evaluation output; not deduplicated observations</Typography>
               <Typography className="cg-stat-value" sx={{ color: '#FFFFFF' }}>
                 {renderValue(summary?.total_predictions)}
               </Typography>
             </Paper>
 
             <Paper className="cg-stat-card cg-stat-alerts" sx={{ ...panelStyle, backgroundColor: '#E4F2EF' }}>
-              <Typography className="cg-stat-label" sx={{ color: '#087E8B' }}>DETECTED ALERTS</Typography>
+              <Typography className="cg-stat-label" sx={{ color: '#087F83' }}>DETECTED ALERTS</Typography>
               <Typography className="cg-stat-value" sx={{ color: '#102F35' }}>
                 {renderValue(summary?.total_alerts)}
               </Typography>
-              <Typography sx={{ color: '#68838A', fontSize: 12 }}>Total security alerts recorded</Typography>
+              <Typography sx={{ color: '#38565B', fontSize: 12 }}>Total security alerts recorded</Typography>
             </Paper>
 
             <Paper className="cg-stat-card" sx={panelStyle}>
-              <Typography className="cg-stat-label" sx={{ color: '#68838A' }}>MODEL ACCURACY</Typography>
+              <Typography className="cg-stat-label" sx={{ color: '#38565B' }}>MODEL ACCURACY</Typography>
               <Typography className="cg-stat-value" sx={{ color: '#102F35' }}>
                 {renderValue(metrics?.accuracy, formatPercent)}
               </Typography>
-              <Typography sx={{ color: '#68838A', fontSize: 12 }}>Overall classification accuracy</Typography>
+              <Typography sx={{ color: '#38565B', fontSize: 12 }}>Overall classification accuracy</Typography>
             </Paper>
 
             <Paper className="cg-stat-card" sx={panelStyle}>
-              <Typography className="cg-stat-label" sx={{ color: '#68838A' }}>MODEL RECALL</Typography>
+              <Typography className="cg-stat-label" sx={{ color: '#38565B' }}>MODEL RECALL</Typography>
               <Typography className="cg-stat-value" sx={{ color: '#102F35' }}>
                 {renderValue(metrics?.recall, formatPercent)}
               </Typography>
-              <Typography sx={{ color: '#68838A', fontSize: 12 }}>Ability to identify actual threats</Typography>
+              <Typography sx={{ color: '#38565B', fontSize: 12 }}>Binary attack recall</Typography>
             </Paper>
           </div>
 

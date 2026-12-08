@@ -102,12 +102,14 @@ def main():
     y_test = map_rare(test["label"].astype(str), args.rare_strategy)
 
     # Sous-echantillonnage stratifie optionnel (test rapide uniquement)
+    train_subsampled = False
     if args.max_train_rows and len(train) > args.max_train_rows:
         frac = args.max_train_rows / len(train)
         idx = (train.groupby(y_train, group_keys=False)
                     .apply(lambda g: g.sample(max(1, int(round(len(g) * frac))),
                                               random_state=args.seed)).index)
         train, y_train = train.loc[idx], y_train.loc[idx]
+        train_subsampled = True
         print(f"Train sous-echantillonne a {len(train):,} lignes")
 
     # Les valeurs infinies (debits) deviennent NaN, puis imputation par la mediane du TRAIN
@@ -199,8 +201,12 @@ def main():
             "train_rows": int(len(X_train)),
             "test_rows": int(len(X_test)),
             "n_features": len(features),
-            "train_subsampled": bool(args.max_train_rows),
-            "note": "Echantillon a 30 % si le traitement complet n'a pas ete relance",
+            "train_subsampled": train_subsampled,
+            "note": (
+                f"Train sous-echantillonne a {len(X_train)} lignes par --max-train-rows."
+                if train_subsampled
+                else "Entrainement complet; aucun sous-echantillonnage applique."
+            ),
         },
         "model": {
             "type": "RandomForestClassifier",

@@ -1,0 +1,41 @@
+{
+  "created_at_utc": "2026-12-02T15:11:13.492786+00:00",
+  "purpose": "Exact pre-promotion backup of root Parquet files scheduled for deletion and current data/ml_results files scheduled for replacement.",
+  "files": [
+    {
+      "source": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\processed_train.parquet",
+      "backup": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\backups\\before_promote_20261202_161113\\root\\processed_train.parquet",
+      "bytes": 39026942,
+      "sha256": "4023a2fc636387c53a3594e9e897d127ce6138cd465dd8609cf8851e1e0e680d",
+      "verified": true
+    },
+    {
+      "source": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\processed_test.parquet",
+      "backup": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\backups\\before_promote_20261202_161113\\root\\processed_test.parquet",
+      "bytes": 8594495,
+      "sha256": "64a2f88191d5b5cbc8c91067c27d5f3d7ee4b46bb47bf8be57ff9b7b7a66c377",
+      "verified": true
+    },
+    {
+      "source": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\data\\ml_results\\predictions.csv",
+      "backup": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\backups\\before_promote_20261202_161113\\data\\ml_results\\predictions.csv",
+      "bytes": 2156142,
+      "sha256": "cc582c8ef24332e840d6b9bab4d2bf69f8fe84aaee5acd065a7c7c73d2b57e09",
+      "verified": true
+    },
+    {
+      "source": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\data\\ml_results\\metrics.json",
+      "backup": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\backups\\before_promote_20261202_161113\\data\\ml_results\\metrics.json",
+      "bytes": 5102,
+      "sha256": "7d42b9ad8ad748e43eb77375f203f8d33a95ac039ecd77d1f185541b62da32f4",
+      "verified": true
+    },
+    {
+      "source": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\data\\ml_results\\confusion_matrix.csv",
+      "backup": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\backups\\before_promote_20261202_161113\\data\\ml_results\\confusion_matrix.csv",
+      "bytes": 799,
+      "sha256": "0860a424d4fbd191c14fc5194fd0e98a25b15a984c06e5fa3b6e98fa97b584f0",
+      "verified": true
+    }
+  ]
+}

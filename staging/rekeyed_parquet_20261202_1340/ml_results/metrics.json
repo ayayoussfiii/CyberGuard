@@ -1,0 +1,224 @@
+{
+  "project": "CyberGuard",
+  "author": "Meriem",
+  "created_at": "2026-12-02T13:16:41.062947+00:00",
+  "dataset": {
+    "name": "CIC-IDS2017",
+    "fold": "fold_2",
+    "train_file": ".\\CyberGuard\\staging\\rekeyed_parquet_20261202_1340\\processed_train.parquet",
+    "test_file": ".\\CyberGuard\\staging\\rekeyed_parquet_20261202_1340\\processed_test.parquet",
+    "train_rows": 260789,
+    "test_rows": 55911,
+    "n_features": 69,
+    "train_subsampled": false,
+    "note": "Entrainement complet; aucun sous-echantillonnage applique."
+  },
+  "model": {
+    "type": "RandomForestClassifier",
+    "n_estimators": 200,
+    "max_depth": null,
+    "class_weight": "balanced_subsample",
+    "imputation": "mediane, ajustee sur le train",
+    "scaling": "aucune (inutile pour une foret aleatoire)",
+    "random_state": 42,
+    "fit_seconds": 55.2
+  },
+  "rare_classes": {
+    "strategy": "group",
+    "classes": [
+      "Infiltration",
+      "Heartbleed"
+    ],
+    "grouped_as": "Autres attaques",
+    "min_support_for_evaluation": 20,
+    "not_evaluable": [
+      "Autres attaques",
+      "Web Attack - Sql Injection"
+    ]
+  },
+  "multiclass": {
+    "accuracy": 0.9973,
+    "macro_f1": 0.7856,
+    "macro_f1_evaluable_only": 0.8642,
+    "weighted_f1": 0.9972,
+    "per_class": {
+      "Autres attaques": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support_test": 1,
+        "support_train": 11,
+        "evaluable": false
+      },
+      "BENIGN": {
+        "precision": 0.9981,
+        "recall": 0.9992,
+        "f1": 0.9987,
+        "support_test": 43243,
+        "support_train": 202733,
+        "evaluable": true
+      },
+      "Bot": {
+        "precision": 0.973,
+        "recall": 0.507,
+        "f1": 0.6667,
+        "support_test": 71,
+        "support_train": 283,
+        "evaluable": true
+      },
+      "DDoS": {
+        "precision": 1.0,
+        "recall": 0.9998,
+        "f1": 0.9999,
+        "support_test": 4918,
+        "support_train": 22405,
+        "evaluable": true
+      },
+      "DoS GoldenEye": {
+        "precision": 0.9905,
+        "recall": 0.9952,
+        "f1": 0.9929,
+        "support_test": 421,
+        "support_train": 1795,
+        "evaluable": true
+      },
+      "DoS Hulk": {
+        "precision": 0.9972,
+        "recall": 0.9943,
+        "f1": 0.9957,
+        "support_test": 6687,
+        "support_train": 30704,
+        "evaluable": true
+      },
+      "DoS Slowhttptest": {
+        "precision": 0.9412,
+        "recall": 0.9948,
+        "f1": 0.9673,
+        "support_test": 193,
+        "support_train": 914,
+        "evaluable": true
+      },
+      "DoS slowloris": {
+        "precision": 1.0,
+        "recall": 0.9952,
+        "f1": 0.9976,
+        "support_test": 210,
+        "support_train": 974,
+        "evaluable": true
+      },
+      "PortScan": {
+        "precision": 0.9529,
+        "recall": 0.9759,
+        "f1": 0.9643,
+        "support_test": 83,
+        "support_train": 581,
+        "evaluable": true
+      },
+      "Web Attack - Brute Force": {
+        "precision": 0.7333,
+        "recall": 0.7333,
+        "f1": 0.7333,
+        "support_test": 60,
+        "support_train": 259,
+        "evaluable": true
+      },
+      "Web Attack - Sql Injection": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support_test": 0,
+        "support_train": 4,
+        "evaluable": false
+      },
+      "Web Attack - XSS": {
+        "precision": 0.3684,
+        "recall": 0.2917,
+        "f1": 0.3256,
+        "support_test": 24,
+        "support_train": 126,
+        "evaluable": true
+      }
+    }
+  },
+  "binary": {
+    "positive_class": "attaque (is_attack = 1)",
+    "precision": 0.9972,
+    "recall": 0.9936,
+    "f1": 0.9954,
+    "roc_auc": 0.9998,
+    "confusion": {
+      "tn": 43208,
+      "fp": 35,
+      "fn": 81,
+      "tp": 12587
+    },
+    "false_positive_rate": 0.0008
+  },
+  "top_features": [
+    {
+      "feature": "f66",
+      "importance": 0.0558
+    },
+    {
+      "feature": "f36",
+      "importance": 0.0367
+    },
+    {
+      "feature": "f15",
+      "importance": 0.0315
+    },
+    {
+      "feature": "f65",
+      "importance": 0.0294
+    },
+    {
+      "feature": "f14",
+      "importance": 0.0289
+    },
+    {
+      "feature": "f05",
+      "importance": 0.0278
+    },
+    {
+      "feature": "f16",
+      "importance": 0.0269
+    },
+    {
+      "feature": "f22",
+      "importance": 0.0258
+    },
+    {
+      "feature": "f00",
+      "importance": 0.0247
+    },
+    {
+      "feature": "f20",
+      "importance": 0.0244
+    },
+    {
+      "feature": "f03",
+      "importance": 0.0232
+    },
+    {
+      "feature": "f21",
+      "importance": 0.0232
+    },
+    {
+      "feature": "f17",
+      "importance": 0.0229
+    },
+    {
+      "feature": "f35",
+      "importance": 0.022
+    },
+    {
+      "feature": "f19",
+      "importance": 0.0218
+    }
+  ],
+  "outputs": [
+    "predictions.csv",
+    "metrics.json",
+    "confusion_matrix.csv"
+  ]
+}

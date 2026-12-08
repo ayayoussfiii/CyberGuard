@@ -21,15 +21,15 @@ const REFRESH_INTERVAL_MS = 30_000
 const services = [
   { key: 'flask', name: 'Flask API', description: 'Application backend and HTTP endpoints' },
   { key: 'mongodb', name: 'MongoDB', description: 'Database connectivity' },
-  { key: 'pyspark', name: 'PySpark', description: 'Data processing readiness' },
-  { key: 'ml_model', name: 'ML model', description: 'Model readiness' },
+  { key: 'pyspark', name: 'PySpark preprocessing', description: 'Batch preprocessing is complete; train and test Parquet files are present.' },
+  { key: 'ml_model', name: 'ML model', description: 'Trained and evaluated offline; Flask does not serve live predictions.' },
 ]
 
 const statusLabels = {
   online: 'Operational',
   offline: 'Offline',
   degraded: 'Degraded',
-  unknown: 'Unknown',
+  unknown: 'Not monitored',
   not_configured: 'Not configured',
 }
 
@@ -55,6 +55,16 @@ function formatLatency(value) {
   return value === null || value === undefined || value === '' || !Number.isFinite(Number(value))
     ? '—'
     : `${Math.round(Number(value))} ms`
+}
+
+function formatServiceLatency(service) {
+  if (
+    service.status === 'unknown'
+    && (service.response_time_ms === null || service.response_time_ms === undefined)
+  ) {
+    return 'Not measured'
+  }
+  return formatLatency(service.response_time_ms)
 }
 
 function ApiStatus() {
@@ -114,7 +124,7 @@ function ApiStatus() {
     <Box className="api-status-page">
       <header className="api-status-header">
         <div>
-          <p className="api-status-eyebrow">06 / SYSTEM OPERATIONS</p>
+          <p className="api-status-eyebrow">05 / SYSTEM OPERATIONS</p>
           <h1>API Status</h1>
           <p className="api-status-subtitle">
             Live connectivity checks for the CyberGuard services and endpoints.
@@ -157,7 +167,7 @@ function ApiStatus() {
         <Paper className="api-status-summary-card" elevation={0}>
           <span className="api-status-card-label">Unavailable / degraded</span>
           <strong>{checking && !snapshot ? '—' : unavailableCount}</strong>
-          <span className="api-status-card-note">Unknown services are counted separately</span>
+          <span className="api-status-card-note">Unmonitored components are counted separately</span>
         </Paper>
         <Paper className="api-status-summary-card" elevation={0}>
           <span className="api-status-card-label">Last checked</span>
@@ -187,7 +197,7 @@ function ApiStatus() {
                 <p>{service.description}</p>
                 <div className="api-status-service-meta">
                   <span>Response time</span>
-                  <strong>{formatLatency(result.response_time_ms)}</strong>
+                  <strong>{formatServiceLatency(result)}</strong>
                 </div>
                 <div className="api-status-service-meta">
                   <span>Required</span>
@@ -199,7 +209,7 @@ function ApiStatus() {
         </div>
         {(serviceRows.pyspark?.status === 'unknown' || serviceRows.ml_model?.status === 'unknown') && (
           <p className="api-status-footnote">
-            PySpark and the ML model are marked unknown until the backend provides a readiness check.
+            PySpark runs as an upstream batch step, and Flask does not host model inference; neither component has a live readiness check.
           </p>
         )}
       </section>

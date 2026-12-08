@@ -1,6 +1,19 @@
 # Audit de préparation à l’intégration — CyberGuard
 
-**Audit réalisé le 28 novembre 2026** à partir du code présent dans le workspace. Les vérifications HTTP ont été faites en lecture seule sur `http://127.0.0.1:5000`. Aucun document ni index MongoDB n’a été modifié.
+> **Mise à jour du 2 décembre 2026.** Les sections après « Validation courante » conservent l'audit historique du 28 novembre. L'ancienne génération utilisait `F.lpad(..., 9, "0")` sur `monotonically_increasing_id()`, ce qui tronquait les valeurs longues. Le producteur utilise maintenant un SHA-256 déterministe des champs nettoyés avant leur suppression et vérifie l'unicité avant l'écriture. Les Parquet et artefacts d'origine ont été sauvegardés et laissés intacts; des copies de staging ont été re-clées et le RandomForest a été réexécuté sans changement des sorties scientifiques.
+
+**Photographie historique réalisée le 28 novembre 2026** à partir du code présent dans le workspace. Les affirmations de cet audit sont conservées à titre d'historique uniquement.
+
+## Validation courante — 2 décembre 2026
+
+- Les Parquet d'origine ont 260 789 lignes train (5 106 IDs distincts, 1 033 groupes répétés) et 55 911 lignes test (1 185 IDs distincts, 264 groupes répétés). Les Parquet de staging ont respectivement 260 789 et 55 911 IDs uniques, 72 colonnes, le même ordre de lignes et des valeurs identiques dans toutes les colonnes hors ID.
+- L'entraînement de staging a produit 55 911 prédictions; leurs IDs correspondent ligne par ligne au Parquet test. Les colonnes `true_label`, `predicted_label`, `score` et `attack_score`, les métriques numériques, les importances et la matrice sont identiques aux artefacts d'origine. Il y a 12 622 attaques prédites, 12 668 vraies attaques, et la matrice totalise 55 911.
+- Le processus MongoDB hérité est terminé. La collection `predictions` contient 57 096 documents : 55 911 IDs `prediction_id` attendus, uniques et sans lacune, plus 1 185 documents historiques sans cet ID. Seuls 14 000 documents portent un marqueur d'import; `metrics` contient 2 documents sans marqueur et `alerts` en contient 0. Le jeu n'est donc pas publié comme import actif complet; aucun nouvel import n'a été lancé.
+- Sauvegardes vérifiées dans `backups/before_rekey_20261202_1308/` : les cinq fichiers Parquet/ML correspondent aux sources par SHA-256; le dump `cyberguard` contient 57 096 prédictions et 2 métriques, et `mongorestore --dryRun` a lu l'archive sans restaurer de document. Les comptes MongoDB n'ont pas changé pendant la sauvegarde.
+- Le producteur de `record_id` et le calcul du champ `train_subsampled` ont été corrigés. Le `metrics.json` de staging porte une note cohérente avec l'entraînement complet; aucun deuxième entraînement n'a été effectué après cette correction de métadonnée.
+- Les fichiers sources Python passent la vérification syntaxique. L'exécution du pipeline Spark reste à valider : PySpark n'est pas installé dans l'environnement disponible et les CSV bruts `fold_2_train.csv`/`fold_2_test.csv` sont absents. L'import MongoDB, les tests API sur le nouvel import actif et l'affichage React avec ces nouvelles données restent en attente d'une autorisation distincte.
+
+**Aucun remplacement de Parquet/artefacts originaux, import MongoDB, suppression ou changement d'index n'a été effectué.**
 
 ## A. État général du projet
 

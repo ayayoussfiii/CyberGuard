@@ -1,0 +1,62 @@
+{
+  "created_at_utc": "2026-12-02T13:18:28.444043+00:00",
+  "training_runtime": {
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "pyarrow": "26.0.1",
+    "scikit_learn": "1.9.1",
+    "scipy": "1.17.1"
+  },
+  "original_files_still_match_verified_backup": {
+    "parquet/processed_train.parquet": true,
+    "parquet/processed_test.parquet": true,
+    "ml_results/predictions.csv": true,
+    "ml_results/metrics.json": true,
+    "ml_results/confusion_matrix.csv": true
+  },
+  "prediction_comparison": {
+    "old_rows": 55911,
+    "new_rows": 55911,
+    "non_id_field_mismatches": 0,
+    "new_record_ids_unique": true,
+    "new_record_ids_match_test_parquet_in_order": true,
+    "predicted_attack_rows": 12622,
+    "true_attack_rows": 12668
+  },
+  "metrics_comparison": {
+    "dataset_core_fields_equal": true,
+    "rare_classes_equal": true,
+    "multiclass_equal": true,
+    "binary_equal": true,
+    "top_features_equal": true,
+    "model_settings_equal_except_fit_seconds": true,
+    "confusion_matrix_equal": true,
+    "confusion_matrix_total": 55911,
+    "old_fit_seconds": 33.1,
+    "new_fit_seconds": 55.2,
+    "dataset_note": "Entrainement complet; aucun sous-echantillonnage applique.",
+    "dataset_note_consistent_with_train_subsampled": true,
+    "original_dataset_note": "Echantillon a 30 % si le traitement complet n'a pas ete relance",
+    "metadata_note_corrected_after_training": true
+  },
+  "staged_ml_artifacts": {
+    "predictions.csv": {
+      "bytes": 5231247,
+      "sha256": "43d9531801bb37d7788ac0b9c8aa79a398c7b043f0b5ee96151adcb097dd0755"
+    },
+    "metrics.json": {
+      "bytes": 5197,
+      "sha256": "d31aa83b7b5f5fb3501625fd41fe1b3d7d8363dcf034e1fe9a977187744171e4"
+    },
+    "confusion_matrix.csv": {
+      "bytes": 799,
+      "sha256": "0860a424d4fbd191c14fc5194fd0e98a25b15a984c06e5fa3b6e98fa97b584f0"
+    }
+  },
+  "all_comparisons_passed": true,
+  "code_fixes": {
+    "prepare_data_record_id": "SHA-256 over canonical JSON of cleaned source fields, before feature pruning; split-prefixed; uniqueness checked before writing",
+    "train_subsampled_metadata": "Flag is true only when the row-sampling branch actually executes",
+    "training_repeated_for_metadata_fix": false
+  }
+}

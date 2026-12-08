@@ -102,11 +102,27 @@ def basic_clean(df, label, sample, num_cols_fixed=None):
     return df, converted, n0 - df.count()
 
 
-def finish(df, feats, label, normal, prefix):
-    df = df.withColumn("is_attack", (~F.lower(F.col(label)).isin(normal)).cast("int"))
-    df = df.withColumn("record_id", F.concat(F.lit(prefix), F.lpad(F.monotonically_increasing_id().cast("string"), 9, "0")))
-    return df.select("record_id", *feats, label, "is_attack")
+def add_record_id(df, prefix):
+    identity_columns = sorted(
+        set(df.columns) - {"record_id", "is_attack"}
+    )
+    identity = F.to_json(
+        F.struct(*[F.col(column) for column in identity_columns]),
+        options={"ignoreNullFields": "false"},
+    )
+    return df.withColumn(
+        "record_id",
+        F.concat(F.lit(prefix), F.sha2(identity, 256))
+    )
 
+
+def finish(df, feats, label, normal):
+    df = df.withColumn(
+        "is_attack",
+        (~F.lower(F.col(label)).isin(normal)).cast("int")
+    )
+
+    return df.select("record_id", *feats, label, "is_attack")
 
 WRITER = "auto"
 
@@ -151,6 +167,12 @@ def write_and_describe(spark, df, path, label):
             df = df.withColumn(f.name, F.col(f.name).cast("double"))
     df = df.persist()
     n = df.count()
+    distinct_record_ids = df.select("record_id").distinct().count()
+    if distinct_record_ids != n:
+        raise SystemExit(
+            f"Identifiants record_id non uniques dans {path} : "
+            f"{distinct_record_ids} valeurs pour {n} lignes"
+        )
     res = {
         "fichier": path,
         "lignes": n,
@@ -240,8 +262,15 @@ def main():
         test, _, dup_te = basic_clean(test, label, args.sample, converted)
         report["doublons_supprimes_test"] = dup_te
 
+    train = add_record_id(train, "train_" if split_mode else "row_")
+    if split_mode:
+        test = add_record_id(test, "test_")
+
     # --- Colonnes à supprimer : décidées sur le TRAIN uniquement ---
-    feats = [c for c in train.columns if c != label]
+    feats = [
+        c for c in train.columns
+        if c not in {label, "record_id", "is_attack"}
+    ]
     n_tr = train.count()
     stats = train.agg(*[F.count(F.when(F.col(c).isNull(), 1)).alias(f"n_{c}") for c in feats],
                       *[F.countDistinct(c).alias(f"d_{c}") for c in feats]).first().asDict()
@@ -280,15 +309,15 @@ def main():
     # --- Cible binaire, identifiant, écriture ---
     normal = [v.strip().lower() for v in args.normal_labels.split(",")]
     if split_mode:
-        out_tr = finish(train, feats, label, normal, "train_")
-        out_te = finish(test, feats, label, normal, "test_")
+        out_tr = finish(train, feats, label, normal)
+        out_te = finish(test, feats, label, normal)
         report["train"] = write_and_describe(spark, out_tr, os.path.join(args.output_dir, "processed_train.parquet"), label)
         report["test"] = write_and_describe(spark, out_te, os.path.join(args.output_dir, "processed_test.parquet"), label)
         classes_test_only = set(report["test"]["distribution_cible"]) - set(report["train"]["distribution_cible"])
         if classes_test_only:
             report["avertissement"] = f"Classes présentes dans le test mais pas dans le train : {sorted(classes_test_only)}"
     else:
-        out = finish(train, feats, label, normal, "row_")
+        out = finish(train, feats, label, normal)
         report["resultat"] = write_and_describe(spark, out, os.path.join(args.output_dir, "processed.parquet"), label)
 
     os.makedirs(os.path.dirname(args.report) or ".", exist_ok=True)

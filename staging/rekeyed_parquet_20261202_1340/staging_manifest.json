@@ -1,0 +1,65 @@
+{
+  "created_at_utc": "2026-12-02T12:44:36.973879+00:00",
+  "method": "SHA-256 of canonical typed values in all columns except record_id; split-prefixed IDs; row order preserved",
+  "source_backup_manifest": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\backups\\before_rekey_20261202_1308\\backup_manifest.json",
+  "staging_path": "D:\\S5\\bigdata_noSQL(mongoDB\\projet\\CyberGuard\\staging\\rekeyed_parquet_20261202_1340",
+  "files": {
+    "train": {
+      "rows": 260789,
+      "columns": 72,
+      "unique_record_ids": 260789,
+      "record_ids_changed": 260789,
+      "label_distribution": {
+        "BENIGN": 202733,
+        "Bot": 283,
+        "DDoS": 22405,
+        "DoS GoldenEye": 1795,
+        "DoS Hulk": 30704,
+        "DoS Slowhttptest": 914,
+        "DoS slowloris": 974,
+        "Heartbleed": 3,
+        "Infiltration": 8,
+        "PortScan": 581,
+        "Web Attack - Brute Force": 259,
+        "Web Attack - Sql Injection": 4,
+        "Web Attack - XSS": 126
+      },
+      "is_attack_distribution": {
+        "0": 202733,
+        "1": 58056
+      },
+      "sha256": "12ace439535e181de157516dd1f7285f099217705b3780ba828626831bf8f5c5",
+      "bytes": 58613460,
+      "all_non_id_values_equal_in_order": true,
+      "schema_equal_including_metadata": true
+    },
+    "test": {
+      "rows": 55911,
+      "columns": 72,
+      "unique_record_ids": 55911,
+      "record_ids_changed": 55911,
+      "label_distribution": {
+        "BENIGN": 43243,
+        "Bot": 71,
+        "DDoS": 4918,
+        "DoS GoldenEye": 421,
+        "DoS Hulk": 6687,
+        "DoS Slowhttptest": 193,
+        "DoS slowloris": 210,
+        "Infiltration": 1,
+        "PortScan": 83,
+        "Web Attack - Brute Force": 60,
+        "Web Attack - XSS": 24
+      },
+      "is_attack_distribution": {
+        "0": 43243,
+        "1": 12668
+      },
+      "sha256": "3a3d68372208c6c25b55aaaa89f3b74ba18984916926eebd75397500ca05e065",
+      "bytes": 12757870,
+      "all_non_id_values_equal_in_order": true,
+      "schema_equal_including_metadata": true
+    }
+  },
+  "all_validations_passed": true
+}
